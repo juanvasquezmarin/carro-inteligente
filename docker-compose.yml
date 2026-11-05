@@ -1,0 +1,43 @@
+services:
+  agent:
+    image: microros/micro-ros-agent:humble
+    command: udp4 --port 8888 -v4
+    ports: ["8888:8888/udp"]
+    restart: unless-stopped
+
+  command-server:
+    build: {context: ., dockerfile: docker/Dockerfile.ros}
+    command: python3 /app/led_toggle_pkg/command_server.py
+    environment:
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-liquid/lfm-2.5-2.6b:free}
+    volumes: ["./ros2_ws/src/led_toggle_pkg/led_toggle_pkg:/app/led_toggle_pkg:ro"]
+    restart: unless-stopped
+
+  nav:
+    build: {context: ., dockerfile: docker/Dockerfile.ros}
+    command: python3 /app/led_toggle_pkg/nav_node.py
+    volumes: ["./ros2_ws/src/led_toggle_pkg/led_toggle_pkg:/app/led_toggle_pkg:ro"]
+    restart: unless-stopped
+
+  vision:
+    build: {context: ., dockerfile: docker/Dockerfile.vision}
+    command: python3 /app/led_toggle_pkg/vision_node.py
+    environment:
+      CAMERA_URL: ${CAMERA_URL:-}
+    volumes:
+      - ./ros2_ws/src/led_toggle_pkg/led_toggle_pkg:/app/led_toggle_pkg:ro
+      - models:/models
+    restart: unless-stopped
+
+  gateway:
+    image: nginx:alpine
+    ports: ["8080:80"]
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./frontend:/usr/share/nginx/html:ro
+    depends_on: [command-server, vision]
+    restart: unless-stopped
+
+volumes:
+  models:

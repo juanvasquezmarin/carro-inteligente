@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Control del carro</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <h1>Control del carro</h1>
+    <div class="panel">
+      <div class="video">
+        <img id="video" src="/video" alt="Cámara del carro">
+        <p id="camara-off" hidden>Sin señal de la cámara</p>
+      </div>
+      <aside>
+        <p><strong>Estado:</strong> <span id="estado-nav">—</span></p>
+        <p><strong>Objetivo:</strong> <span id="objetivo">—</span></p>
+        <p id="mensaje">—</p>
+        <div class="dist"><span>Izq</span><meter id="d-izq" min="0" max="200" low="25" high="60" optimum="200"></meter><b id="t-izq">—</b></div>
+        <div class="dist"><span>Centro</span><meter id="d-centro" min="0" max="200" low="25" high="60" optimum="200"></meter><b id="t-centro">—</b></div>
+        <div class="dist"><span>Der</span><meter id="d-der" min="0" max="200" low="25" high="60" optimum="200"></meter><b id="t-der">—</b></div>
+        <p><strong>Detectado:</strong> <span id="detecciones">—</span></p>
+      </aside>
+    </div>
+
+    <textarea id="texto" rows="2" placeholder="Ejemplo: ve y busca una silla"></textarea>
+    <button id="enviar">Enviar</button>
+    <button id="parar" class="parar" data-texto="detente">PARAR</button>
+    <div class="controles">
+      <button data-texto="ve hacia adelante">Adelante</button>
+      <button data-texto="ve hacia atrás">Atrás</button>
+      <button data-texto="gira a la izquierda">Izquierda</button>
+      <button data-texto="gira a la derecha">Derecha</button>
+      <button data-texto="busca una silla">Buscar silla</button>
+      <button data-texto="busca un cuaderno">Buscar cuaderno</button>
+    </div>
+    <p id="estado">Listo.</p>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

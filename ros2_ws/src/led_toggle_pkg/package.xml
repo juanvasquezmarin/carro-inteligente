@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>led_toggle_pkg</name>
+  <version>0.0.2</version>
+  <description>Navegacion por vision, servidor LLM y puente ROS 2 para el carro ESP32.</description>
+  <maintainer email="diego@todo.todo">Diego</maintainer>
+  <license>Apache-2.0</license>
+
+  <depend>rclpy</depend>
+  <depend>std_msgs</depend>
+  <depend>geometry_msgs</depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

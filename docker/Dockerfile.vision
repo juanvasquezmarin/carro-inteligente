@@ -1,0 +1,10 @@
+FROM ros:humble-ros-base
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      python3-pip git libgl1 libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+RUN pip3 install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu \
+ && pip3 install --no-cache-dir ultralytics \
+ && pip3 install --no-cache-dir git+https://github.com/ultralytics/CLIP.git
+# Pesos y cache de CLIP viven en el volumen /models
+ENV HOME=/models
+WORKDIR /models

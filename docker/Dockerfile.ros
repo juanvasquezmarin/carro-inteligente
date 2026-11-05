@@ -1,0 +1,3 @@
+FROM ros:humble-ros-base
+# El codigo se monta como volumen desde docker-compose (sin reconstruir al editar).
+WORKDIR /app

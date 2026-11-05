@@ -1,0 +1,16 @@
+body { background: #101820; color: #f5f7fa; font: 16px system-ui, sans-serif; margin: 0; }
+main { margin: 4vh auto; max-width: 900px; padding: 24px; }
+.panel { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 16px; }
+.video { background: #000; border-radius: 8px; flex: 2 1 360px; min-height: 240px; position: relative; }
+.video img { border-radius: 8px; display: block; width: 100%; }
+#camara-off { color: #ffb74d; left: 0; position: absolute; text-align: center; top: 45%; width: 100%; }
+aside { flex: 1 1 220px; }
+.dist { align-items: center; display: flex; gap: 8px; margin: 6px 0; }
+.dist span { width: 52px; }
+.dist meter { flex: 1; }
+.dist b { text-align: right; width: 64px; }
+textarea { box-sizing: border-box; margin: 4px 0; padding: 12px; width: 100%; }
+button { cursor: pointer; margin: 4px; padding: 10px 16px; }
+.parar { background: #c62828; border: 0; border-radius: 4px; color: #fff; font-weight: 700; }
+.controles { display: flex; flex-wrap: wrap; margin-top: 8px; }
+#estado, #mensaje { min-height: 24px; }

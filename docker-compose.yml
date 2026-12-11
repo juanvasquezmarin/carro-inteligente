@@ -1,3 +1,10 @@
+# DNS publico para los contenedores: el DNS del campus a veces deja de responder
+# y entonces no se resolveria el backend de Render. No afecta a los nombres
+# internos de Docker (llm, vlm, vision...), que siguen funcionando.
+x-dns: &dns
+  - 8.8.8.8
+  - 1.1.1.1
+
 services:
   agent:
     image: microros/micro-ros-agent:humble
@@ -8,36 +15,127 @@ services:
   command-server:
     build: {context: ., dockerfile: docker/Dockerfile.ros}
     command: python3 /app/led_toggle_pkg/command_server.py
+    dns: *dns
     environment:
-      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
-      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-liquid/lfm-2.5-2.6b:free}
+      # IA_URL vacia = LLM local; con la URL de Render = LLM en la nube.
+      LLM_URL: ${IA_URL:-http://llm:8101}
+    volumes: ["./ros2_ws/src/led_toggle_pkg/led_toggle_pkg:/app/led_toggle_pkg:ro"]
+    restart: unless-stopped
+
+  llm:
+    build: {context: ., dockerfile: docker/Dockerfile.ros}
+    command: python3 /app/led_toggle_pkg/llm_service.py
+    dns: *dns
+    environment:
+      OPENCODE_API_KEY: ${OPENCODE_API_KEY:-}
+      OPENCODE_MODEL: ${OPENCODE_MODEL:-deepseek-v4.1-flash}
+      OPENCODE_MODEL_FALLBACK: ${OPENCODE_MODEL_FALLBACK:-hungerg-free}
+    volumes: ["./ros2_ws/src/led_toggle_pkg/led_toggle_pkg:/app/led_toggle_pkg:ro"]
+    restart: unless-stopped
+
+  vlm:
+    build: {context: ., dockerfile: docker/Dockerfile.ros}
+    command: python3 /app/led_toggle_pkg/vlm_service.py
+    dns: *dns
+    environment:
+      OPENCODE_API_KEY: ${OPENCODE_API_KEY:-}
+      VLM_MODEL: ${VLM_MODEL:-gemini-4-argon}
+      VISION_URL: http://vision:8091
+    volumes: ["./ros2_ws/src/led_toggle_pkg/led_toggle_pkg:/app/led_toggle_pkg:ro"]
+    restart: unless-stopped
+
+  vla:
+    build: {context: ., dockerfile: docker/Dockerfile.ros}
+    command: python3 /app/led_toggle_pkg/vla_service.py
+    dns: *dns
+    environment:
+      LLM_URL: ${IA_URL:-http://llm:8101}
+      VLM_URL: ${IA_URL:-http://vlm:8102}
+      VISION_URL: http://vision:8091
+    volumes: ["./ros2_ws/src/led_toggle_pkg/led_toggle_pkg:/app/led_toggle_pkg:ro"]
+    restart: unless-stopped
+
+  graphql:
+    build: {context: ., dockerfile: docker/Dockerfile.ros}
+    command: python3 /app/led_toggle_pkg/graphql_service.py
+    dns: *dns
+    environment:
+      COMMAND_URL: http://command-server:8090
+      VLM_URL: ${IA_URL:-http://vlm:8102}
+      VLA_URL: http://vla:8103
+      VISION_URL: http://vision:8091
     volumes: ["./ros2_ws/src/led_toggle_pkg/led_toggle_pkg:/app/led_toggle_pkg:ro"]
     restart: unless-stopped
 
   nav:
     build: {context: ., dockerfile: docker/Dockerfile.ros}
     command: python3 /app/led_toggle_pkg/nav_node.py
+    environment:
+      NAV_CONF_MIN: ${NAV_CONF_MIN:-0.35}
+      NAV_ALIGN_TOL: ${NAV_ALIGN_TOL:-0.15}
+      NAV_LOST_S: ${NAV_LOST_S:-3.0}
     volumes: ["./ros2_ws/src/led_toggle_pkg/led_toggle_pkg:/app/led_toggle_pkg:ro"]
     restart: unless-stopped
 
   vision:
     build: {context: ., dockerfile: docker/Dockerfile.vision}
     command: python3 /app/led_toggle_pkg/vision_node.py
+    dns: *dns
     environment:
       CAMERA_URL: ${CAMERA_URL:-}
+      VISION_DEBUG: ${VISION_DEBUG:-}
+      VISION_IMGSZ: ${VISION_IMGSZ:-320}
+      VISION_CONF: ${VISION_CONF:-0.25}
+      VISION_THREADS: ${VISION_THREADS:-4}
+      VISION_FPS: ${VISION_FPS:-3}
+      CAMERA_FPS: ${CAMERA_FPS:-10}
     volumes:
       - ./ros2_ws/src/led_toggle_pkg/led_toggle_pkg:/app/led_toggle_pkg:ro
       - models:/models
     restart: unless-stopped
 
+  # Proxy directo al MJPEG del celular (modo "Fluido"): nginx reenvia los bytes
+  # sin pasar por Python, para que el video no compita con la inferencia.
+  video:
+    image: nginx:alpine
+    dns: *dns
+    environment:
+      CAMERA_URL: ${CAMERA_URL:-}
+    volumes:
+      - ./gateway/video.conf.template:/etc/nginx/templates/default.conf.template:ro
+    restart: unless-stopped
+
   gateway:
     image: nginx:alpine
+    dns: *dns
     ports: ["8080:80"]
     volumes:
       - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - ./frontend:/usr/share/nginx/html:ro
     depends_on: [command-server, vision]
     restart: unless-stopped
+
+  # Tunel publico al gateway (perfil "tunnel"): permite que un frontend en AWS
+  # alcance el carro. Se arranca con: docker compose --profile tunnel up -d tunnel
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    dns: *dns
+    command: tunnel --url http://gateway:80 --no-autoupdate
+    depends_on: [gateway]
+    profiles: ["tunnel"]
+    restart: unless-stopped
+
+  # Mantiene despierto el backend de Render mientras el carro esta encendido
+  # (el plan free duerme a los 15 min sin trafico). Si IA_URL esta vacia, no hace nada.
+  ia-keepalive:
+    image: curlimages/curl:latest
+    dns: *dns
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - 'if [ -z "$$IA_URL" ]; then echo "IA local: sin keepalive"; exit 0; fi; while true; do curl -fsS --max-time 25 "$$IA_URL/health" >/dev/null || echo "Render no responde"; sleep 240; done'
+    environment:
+      IA_URL: ${IA_URL:-}
+    restart: on-failure
 
 volumes:
   models:

@@ -4,15 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Control del carro</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
   <main>
     <h1>Control del carro</h1>
     <div class="panel">
       <div class="video">
-        <img id="video" src="/video" alt="Cámara del carro">
+        <img id="video" alt="Cámara del carro">
         <p id="camara-off" hidden>Sin señal de la cámara</p>
+        <div class="modo">
+          <label><input type="radio" name="modo" value="fluido" checked> Fluido</label>
+          <label><input type="radio" name="modo" value="anotado"> Con cajas</label>
+          <label><input type="radio" name="modo" value="fotos"> Fotos</label>
+        </div>
       </div>
       <aside>
         <p><strong>Estado:</strong> <span id="estado-nav">—</span></p>
@@ -22,6 +27,15 @@
         <div class="dist"><span>Centro</span><meter id="d-centro" min="0" max="200" low="25" high="60" optimum="200"></meter><b id="t-centro">—</b></div>
         <div class="dist"><span>Der</span><meter id="d-der" min="0" max="200" low="25" high="60" optimum="200"></meter><b id="t-der">—</b></div>
         <p><strong>Detectado:</strong> <span id="detecciones">—</span></p>
+        <p><strong>VLM:</strong> <button id="vlm-btn" class="mini">¿Qué ves?</button></p>
+        <p id="vlm" class="nota">—</p>
+        <p><strong>VLA:</strong></p>
+        <div class="vla">
+          <input id="vla-objetivo" placeholder="silla" />
+          <button id="vla-start" class="mini">Iniciar</button>
+          <button id="vla-stop" class="mini">Detener</button>
+        </div>
+        <p id="vla-estado" class="nota">inactivo</p>
       </aside>
     </div>
 
@@ -38,6 +52,6 @@
     </div>
     <p id="estado">Listo.</p>
   </main>
-  <script src="app.js"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>

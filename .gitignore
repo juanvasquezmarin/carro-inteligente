@@ -1,0 +1,6 @@
+.env
+firmware/esp32_carro/secrets.h
+__pycache__/
+*.pyc
+*.pt
+models/

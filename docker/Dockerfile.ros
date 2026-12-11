@@ -1,3 +1,6 @@
 FROM ros:humble-ros-base
 # El codigo se monta como volumen desde docker-compose (sin reconstruir al editar).
+RUN apt-get update && apt-get install -y --no-install-recommends python3-pip \
+    && rm -rf /var/lib/apt/lists/* \
+    && pip3 install --no-cache-dir graphql-core
 WORKDIR /app

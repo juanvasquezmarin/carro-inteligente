@@ -1,0 +1,22 @@
+# Backend de IA del carro en Render (LLM + VLM).
+# Se despliega como Blueprint: Render -> New -> Blueprint -> conecta este repo.
+# La clave de OpenCode se introduce en el panel (sync: false), nunca en git.
+services:
+  - type: web
+    name: carro-ia
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./deploy/render/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: OPENCODE_API_KEY
+        sync: false
+      - key: OPENCODE_MODEL
+        value: deepseek-v4.1-flash
+      - key: OPENCODE_MODEL_FALLBACK
+        value: hungerg-free
+      - key: VLM_MODEL
+        value: qwen4-max

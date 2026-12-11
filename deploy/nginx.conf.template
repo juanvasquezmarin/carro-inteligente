@@ -1,0 +1,62 @@
+server {
+  listen 80;
+  server_name _;
+
+  # El frontend se sirve desde este contenedor.
+  location / {
+    root /usr/share/nginx/html;
+    index index.html;
+    add_header Cache-Control "no-cache";
+  }
+
+  # Todo lo demas se reenvia al backend (el gateway del carro o un tunel al mismo).
+  location /api/ {
+    proxy_pass ${BACKEND_URL};
+    proxy_read_timeout 90s;
+  }
+
+  location /llm/ {
+    proxy_pass ${BACKEND_URL};
+    proxy_read_timeout 120s;
+  }
+
+  location /vlm/ {
+    proxy_pass ${BACKEND_URL};
+    proxy_read_timeout 120s;
+  }
+
+  location /vla/ {
+    proxy_pass ${BACKEND_URL};
+    proxy_read_timeout 30s;
+  }
+
+  location = /graphql {
+    proxy_pass ${BACKEND_URL};
+    proxy_read_timeout 120s;
+  }
+
+  location = /video {
+    proxy_pass ${BACKEND_URL};
+    proxy_buffering off;
+    proxy_http_version 1.1;
+    proxy_read_timeout 1h;
+  }
+
+  location = /raw {
+    proxy_pass ${BACKEND_URL};
+    proxy_buffering off;
+    proxy_http_version 1.1;
+    proxy_read_timeout 1h;
+  }
+
+  location = /snapshot {
+    proxy_pass ${BACKEND_URL};
+    proxy_cache off;
+    add_header Cache-Control "no-store";
+  }
+
+  location = /health {
+    return 200 "ok\n";
+    add_header Content-Type text/plain;
+  }
+}

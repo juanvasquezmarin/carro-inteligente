@@ -28,9 +28,9 @@ SETTLE_S = env("NAV_SETTLE_S", 0.9)         # pausa para que la camara vea sin m
 MANUAL_S = env("NAV_MANUAL_S", 2.0)         # duracion de un comando manual
 TURNS_PER_REV = int(env("NAV_TURNS_PER_REV", 14))   # pulsos de giro ~ una vuelta
 SEARCH_TIMEOUT = env("NAV_SEARCH_TIMEOUT", 150)
-ALIGN_TOL = 0.15
-APPROACH_TOL = 0.30
-LOST_S = 3.0
+ALIGN_TOL = env("NAV_ALIGN_TOL", 0.15)
+APPROACH_TOL = env("NAV_APPROACH_TOL", 0.30)
+LOST_S = env("NAV_LOST_S", 3.0)
 
 
 class NavNode(Node):
@@ -46,18 +46,20 @@ class NavNode(Node):
         now = time.monotonic()
         self.state, self.goal, self.msg = "IDLE", "", "Listo."
         self.dist = [None, None, None]
+        self.dist_rx = 0.0
         self.det, self.det_rx = None, 0.0
         self.seq, self.seq_end = [], 0.0
         self.cur, self.still_since = "detener", now
         self.t_state = self.last_seen = now
         self.search_turns = 0
         self.create_timer(0.1, self.tick)
-        self.create_timer(0.25, self.publish_state)
+        self.create_timer(0.1, self.publish_state)   # 10 Hz: la web se siente al dia
         self.get_logger().info("Navegacion lista.")
 
     # ---------- entradas ----------
     def on_dist(self, m):
         self.dist = [v if v > 0 else None for v in (m.x, m.y, m.z)]
+        self.dist_rx = time.monotonic()
 
     def on_det(self, m):
         try:
@@ -148,10 +150,14 @@ class NavNode(Node):
     def tick(self):
         now = time.monotonic()
         self.advance(now)
-        if not self.busy(now):
+        # Normalmente se decide al terminar cada pulso, pero si durante la pausa
+        # llega una deteccion del objetivo con el carro ya quieto, se aprovecha
+        # de inmediato (si no, un objeto que pasa por el campo de vision entre
+        # dos comprobaciones se pierde).
+        if not self.busy(now) or (self.cur == "detener" and self.target(now)):
             self.logic(now)
             self.advance(now)
-        c = self.dist[1]
+        c = self.dist[1] if now - self.dist_rx < 2.0 else None
         if self.cur == "adelante" and c is not None and c < STOP_CM:
             self.clear()
             self.msg = f"Obstaculo a {c:.0f} cm: freno."
@@ -232,15 +238,18 @@ class NavNode(Node):
     def publish_state(self):
         now = time.monotonic()
         dets = []
-        if self.det and now - self.det_rx < 2.0:
+        if self.det and now - self.det_rx < 1.5:
             dets = [{"label": o["label"], "conf": round(o["conf"], 2)}
                     for o in self.det.get("objects", [])]
+        # Si la placa lleva >2 s sin publicar, no mostrar distancias viejas
+        # (parecia que el centro estaba "siempre a 6 cm" tras desconectarse).
+        dist = self.dist if now - self.dist_rx < 2.0 else [None, None, None]
         payload = {
             "estado": self.state,
             "objetivo": self.goal,
             "mensaje": self.msg,
             "comando": self.cur,
-            "distancias": {"izq": self.dist[0], "centro": self.dist[1], "der": self.dist[2]},
+            "distancias": {"izq": dist[0], "centro": dist[1], "der": dist[2]},
             "detecciones": dets,
             "camara": bool(self.det and self.det.get("cam") and now - self.det_rx < 2.0),
         }

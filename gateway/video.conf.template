@@ -1,0 +1,15 @@
+# Proxy directo al MJPEG del celular para el modo "Fluido".
+# Nginx reenvia los bytes tal cual (sin decodificar ni pasar por Python),
+# asi el video va a los fps de la camara y sin acumular retraso.
+server {
+  listen 8081;
+  location / {
+    proxy_pass ${CAMERA_URL};
+    proxy_buffering off;
+    proxy_request_buffering off;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_read_timeout 1h;
+    add_header Cache-Control "no-store";
+  }
+}
